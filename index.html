@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resource & Video Vault</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --badge: #10b981;
+      --danger: #ef4444;
+      --warn: #eab308;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      width: 100%;
+      min-height: 100vh;
+      padding: 16px 24px;
+    }
+
+    /* Top Header & Search Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .topbar h1 { font-size: 1.4rem; margin: 0; white-space: nowrap; }
+    .topbar-actions {
+      display: flex;
+      flex: 1;
+      min-width: 280px;
+      max-width: 760px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="text"], input[type="url"], textarea, select, button {
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    input:focus, textarea:focus, select:focus {
+      outline: 2px solid var(--accent);
+      border-color: transparent;
+    }
+    .search-input { flex: 1; width: 100%; }
+
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s ease;
+    }
+    button:hover { opacity: 0.9; }
+    button.secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.secondary.active-toggle {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    button.danger { background: var(--danger); color: white; padding: 6px 10px; font-size: 0.8rem; }
+    button.edit { background: var(--warn); color: #0f172a; padding: 6px 10px; font-size: 0.8rem; }
+    button.copy-btn { background: #334155; color: var(--text); padding: 8px 11px; font-size: 0.85rem; }
+
+    /* Collapsible Filter Drawer */
+    .filter-drawer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 18px;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .filter-drawer.open { display: flex; }
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .filter-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .filter-row select { width: 100%; }
+    .tag-section-label { font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag-btn {
+      background: var(--bg);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      border: 1px solid var(--border);
+    }
+    .tag-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: bold;
+      border-color: var(--accent);
+    }
+
+    /* Add/Edit Form */
+    .form-box {
+      background: var(--surface);
+      padding: 18px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      border: 1px solid var(--border);
+      max-width: 760px;
+    }
+    .form-box.open { display: flex; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-box input, .form-box textarea { width: 100%; }
+    .url-row { display: flex; gap: 8px; }
+    .url-row input { flex: 1; }
+
+    /* Duplicate Warning Banner */
+    .dup-warning {
+      display: none;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid var(--danger);
+      color: #fca5a5;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .dup-warning.show { display: flex; }
+
+    /* Tag Auto-Complete Chips in Form */
+    .chip-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 92px;
+      overflow-y: auto;
+      padding: 4px 0;
+    }
+    .chip {
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--text); }
+
+    /* Optional Toggle Row */
+    .option-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .option-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+    /* Full-Screen Card Grid */
+    .stats-bar {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 16px;
+      width: 100%;
+    }
+    .card {
+      background: var(--surface);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .card.highlight-dup { border: 2px solid var(--danger); box-shadow: 0 0 16px rgba(239, 68, 68, 0.35); }
+
+    /* Optional YouTube Thumbnail Banner */
+    .thumb-wrap {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0b1120;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+    .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .card-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+    }
+    .meta-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .source-wrap { display: flex; align-items: center; gap: 6px; }
+    .favicon { width: 16px; height: 16px; border-radius: 3px; object-fit: contain; }
+    .platform { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--accent); font-weight: bold; }
+    .category-badge { font-size: 0.72rem; background: rgba(16, 185, 129, 0.15); color: var(--badge); padding: 3px 8px; border-radius: 6px; font-weight: 600; }
+    .title { font-size: 1.05rem; font-weight: 600; margin: 10px 0 6px; line-height: 1.35; }
+    .notes-box {
+      background: var(--surface-alt);
+      border-left: 3px solid var(--accent);
+      padding: 7px 10px;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      margin: 6px 0;
+      white-space: pre-line;
+    }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .tag-pill { background: var(--bg); padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; color: var(--muted); }
+    .card-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 6px; }
+    .watch-btn {
+      text-decoration: none;
+      background: var(--accent);
+      color: #0f172a;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      flex-grow: 1;
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 14px; }
+      .topbar-actions { width: 100%; max-width: 100%; }
+      .form-grid { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <h1>Resource Vault</h1>
+    <div class="topbar-actions">
+      <input type="text" id="searchInput" class="search-input" placeholder="Search links, shortcuts, notes, tools..." oninput="renderVideos()" />
+      <button type="button" id="filterToggleBtn" class="secondary" onclick="toggleFilters()">Filters</button>
+      <button type="button" onclick="toggleForm()">+ Add</button>
+    </div>
+  </div>
+
+  <!-- Collapsible Filter Drawer -->
+  <div id="filterDrawer" class="filter-drawer">
+    <div class="drawer-header">
+      <span>Filter by Category, Source & Tags</span>
+      <button type="button" class="secondary" style="padding: 4px 10px; font-size: 0.8rem;" onclick="resetAllFilters()">Reset All</button>
+    </div>
+    <div class="filter-row">
+      <select id="categoryFilter" onchange="onCategoryChange()">
+        <option value="ALL">All Categories</option>
+      </select>
+      <select id="platformFilter" onchange="onFilterChange()">
+        <option value="ALL">All Sources / Platforms</option>
+      </select>
+    </div>
+    <div>
+      <div class="tag-section-label">Tags (Click to narrow down):</div>
+      <div id="filterBar" class="filter-bar"></div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Form -->
+  <div id="videoForm" class="form-box">
+    <h3 id="formTitle" style="margin:0;">Add New Link</h3>
+    <input type="hidden" id="editId" />
+
+    <div class="url-row">
+      <input type="url" id="urlInput" placeholder="Paste URL here..." oninput="onUrlInput()" required />
+      <button type="button" class="secondary" id="autoTitleBtn" onclick="autoFetchTitle()">Auto Title</button>
+    </div>
+
+    <div id="dupWarning" class="dup-warning">
+      <span id="dupText">This URL is already saved!</span>
+      <button type="button" class="danger" onclick="jumpToDuplicate()">View Existing</button>
+    </div>
+
+    <input type="text" id="titleInput" placeholder="Title (e.g. Blender Scale & Rotate Shortcuts)" required />
+
+    <div class="form-grid">
+      <input type="text" id="categoryInput" list="categoryOptions" placeholder="Category (e.g. Coding & Dev, 3D & Blender)" oninput="onFormCategoryChange()" required />
+      <input type="text" id="platformInput" list="platformOptions" placeholder="Source (YouTube, Instagram, Website, GitHub)" required />
+    </div>
+
+    <datalist id="categoryOptions">
+      <option value="Coding & Dev"></option>
+      <option value="3D & Blender"></option>
+      <option value="Free Tools & Websites"></option>
+      <option value="Open Source & Software"></option>
+      <option value="Funny & Entertainment"></option>
+    </datalist>
+    <datalist id="platformOptions">
+      <option value="YouTube"></option>
+      <option value="Instagram"></option>
+      <option value="Website"></option>
+      <option value="GitHub"></option>
+    </datalist>
+
+    <div>
+      <input type="text" id="tagsInput" placeholder="Tags separated by commas (e.g. scale, rotate, shortcuts)" required />
+      <div id="tagChips" class="chip-box" title="Tap a tag to add it"></div>
+    </div>
+
+    <div class="option-row">
+      <label>
+        <input type="checkbox" id="toggleNotesCheck" onchange="toggleNotesField()" />
+        + Add Timestamps / Quick Note (Optional)
+      </label>
+      <label>
+        <input type="checkbox" id="showPreviewCheck" checked />
+        Show Thumbnail / Site Icon
+      </label>
+    </div>
+
+    <textarea id="notesInput" rows="2" style="display:none;" placeholder="e.g. 02:15 Scale (S), 04:30 Rotate (R), 07:10 Grab/Move (G)"></textarea>
+
+    <div style="display:flex; gap:10px;">
+      <button type="button" onclick="saveVideo()" id="saveBtn" style="flex:1;">Save Link</button>
+      <button type="button" class="secondary" onclick="toggleForm()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Status Bar -->
+  <div class="stats-bar">
+    <span id="statusMsg">Loading saved links...</span>
+  </div>
+
+  <!-- Full-Screen Responsive Card Grid -->
+  <div id="videoGrid" class="grid"></div>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbwjHDhP4cGD8IbILwQt98l_FORmBhDfg-GtTmhHhJFqVoFs7xjxcjRfOEGzY3s-XTGd8w/exec"; // <-- PASTE YOUR GOOGLE SCRIPT /exec URL HERE
+  const CACHE_KEY = "resource_vault_cache_v1";
+  let allItems = [];
+  let selectedTags = new Set();
+  let duplicateItemId = null;
+
+  function norm(str) {
+    return (str || "").toString().trim().toLowerCase();
+  }
+
+  function labelCase(str) {
+    const clean = (str || "").toString().trim();
+    if (!clean) return "";
+    return clean.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+  }
+
+  function normalizeUrl(rawUrl) {
+    try {
+      const u = new URL(rawUrl.trim());
+      u.hash = "";
+      ["utm_source", "utm_medium", "utm_campaign", "igsh", "si", "feature"].forEach(p => u.searchParams.delete(p));
+      return u.toString().replace(/\/$/, "").toLowerCase();
+    } catch {
+      return rawUrl.trim().replace(/\/$/, "").toLowerCase();
+    }
+  }
+
+  function getYouTubeId(url) {
+    if (!url) return null;
+    const match = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    return match ? match[1] : null;
+  }
+
+  function getFaviconUrl(url) {
+    try {
+      const domain = new URL(url).hostname;
+      return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+    } catch {
+      return null;
+    }
+  }
+
+  async function fetchVideos() {
+    const cached = localStorage.getItem(CACHE_KEY);
+    if (cached) {
+      try {
+        allItems = JSON.parse(cached);
+        buildDropdowns();
+        buildFilterButtons();
+        updateFilterButtonBadge();
+        renderVideos();
+        document.getElementById("statusMsg").innerText = `Showing ${allItems.length} saved links (Syncing...)`;
+      } catch {}
+    }
+
+    try {
+      const res = await fetch(API_URL);
+      allItems = await res.json();
+      localStorage.setItem(CACHE_KEY, JSON.stringify(allItems));
+      buildDropdowns();
+      buildFilterButtons();
+      updateFilterButtonBadge();
+      renderVideos();
+    } catch (err) {
+      if (!cached) {
+        document.getElementById("statusMsg").innerText = "Error loading data. Check your API URL.";
+      }
+    }
+  }
+
+  async function autoFetchTitle() {
+    const url = document.getElementById("urlInput").value.trim();
+    if (!url) return alert("Paste a URL first.");
+    const btn = document.getElementById("autoTitleBtn");
+    btn.innerText = "Fetching...";
+
+    const platInput = document.getElementById("platformInput");
+    if (!platInput.value.trim()) {
+      if (/youtube\.com|youtu\.be/i.test(url)) platInput.value = "YouTube";
+      else if (/instagram\.com/i.test(url)) platInput.value = "Instagram";
+      else if (/github\.com/i.test(url)) platInput.value = "GitHub";
+      else platInput.value = "Website";
+    }
+
+    try {
+      const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(url)}`);
+      const data = await res.json();
+      if (data.title) {
+        document.getElementById("titleInput").value = data.title;
+      } else {
+        alert("Could not auto-detect title for this site—enter it manually.");
+      }
+    } catch {
+      alert("Could not fetch title—enter it manually.");
+    }
+    btn.innerText = "Auto Title";
+  }
+
+  function onUrlInput() {
+    const urlVal = document.getElementById("urlInput").value.trim();
+    const editId = document.getElementById("editId").value;
+    const warnBox = document.getElementById("dupWarning");
+    duplicateItemId = null;
+
+    if (!urlVal) {
+      warnBox.classList.remove("show");
+      return;
+    }
+
+    const cleanInput = normalizeUrl(urlVal);
+    const found = allItems.find(item => item.id.toString() !== editId && normalizeUrl(item.url || "") === cleanInput);
+
+    if (found) {
+      duplicateItemId = found.id;
+      document.getElementById("dupText").innerText = `Already saved as: "${found.title}"`;
+      warnBox.classList.add("show");
+    } else {
+      warnBox.classList.remove("show");
+    }
+  }
+
+  function jumpToDuplicate() {
+    if (!duplicateItemId) return;
+    toggleForm(true);
+    resetAllFilters();
+    setTimeout(() => {
+      const card = document.getElementById(`card-${duplicateItemId}`);
+      if (card) {
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.classList.add("highlight-dup");
+        setTimeout(() => card.classList.remove("highlight-dup"), 3000);
+      }
+    }, 100);
+  }
+
+  function buildFormTagChips() {
+    const chipBox = document.getElementById("tagChips");
+    chipBox.innerHTML = "";
+    const tagMap = new Map();
+
+    allItems.forEach(item => {
+      if (item.tags) {
+        item.tags.toString().split(",").forEach(t => {
+          const k = norm(t);
+          if (k && !tagMap.has(k)) tagMap.set(k, labelCase(t));
+        });
+      }
+    });
+
+    Array.from(tagMap.entries()).sort((a, b) => a[1].localeCompare(b[1])).forEach(([key, label]) => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.innerText = `+ ${label}`;
+      chip.onclick = () => {
+        const input = document.getElementById("tagsInput");
+        const existing = input.value.split(",").map(norm).filter(Boolean);
+        if (!existing.includes(key)) {
+          const currentLabels = input.value.split(",").map(s => s.trim()).filter(Boolean);
+          currentLabels.push(label);
+          input.value = currentLabels.join(", ");
+        }
+      };
+      chipBox.appendChild(chip);
+    });
+  }
+
+  function onFormCategoryChange() {
+    const cat = norm(document.getElementById("categoryInput").value);
+    const notesCheck = document.getElementById("toggleNotesCheck");
+    const isTutorialCat = cat.includes("coding") || cat.includes("blender") || cat.includes("3d");
+    if (isTutorialCat && !notesCheck.checked && !document.getElementById("notesInput").value) {
+      notesCheck.checked = true;
+      toggleNotesField();
+    }
+  }
+
+  function toggleNotesField() {
+    const show = document.getElementById("toggleNotesCheck").checked;
+    document.getElementById("notesInput").style.display = show ? "block" : "none";
+  }
+
+  function toggleFilters() {
+    const drawer = document.getElementById("filterDrawer");
+    const btn = document.getElementById("filterToggleBtn");
+    drawer.classList.toggle("open");
+    btn.classList.toggle("active-toggle", drawer.classList.contains("open"));
+  }
+
+  function updateFilterButtonBadge() {
+    const btn = document.getElementById("filterToggleBtn");
+    const catActive = document.getElementById("categoryFilter").value !== "ALL" ? 1 : 0;
+    const platActive = document.getElementById("platformFilter").value !== "ALL" ? 1 : 0;
+    const totalActive = catActive + platActive + selectedTags.size;
+    btn.innerText = totalActive > 0 ? `Filters (${totalActive})` : "Filters";
+  }
+
+  function resetAllFilters() {
+    document.getElementById("categoryFilter").value = "ALL";
+    document.getElementById("platformFilter").value = "ALL";
+    document.getElementById("searchInput").value = "";
+    selectedTags.clear();
+    buildFilterButtons();
+    updateFilterButtonBadge();
+    renderVideos();
+  }
+
+  function buildDropdowns() {
+    const catMap = new Map();
+    const platMap = new Map();
+
+    allItems.forEach(item => {
+      if (item.category) {
+        const key = norm(item.category);
+        if (!catMap.has(key)) catMap.set(key, labelCase(item.category));
+      }
+      if (item.platform) {
+        const key = norm(item.platform);
+        if (!platMap.has(key)) platMap.set(key, item.platform.trim());
+      }
+    });
+
+    const catSelect = document.getElementById("categoryFilter");
+    const currentCat = catSelect.value;
+    catSelect.innerHTML = `<option value="ALL">All Categories</option>`;
+    Array.from(catMap.entries()).sort((a, b) => a[1].localeCompare(b[1])).forEach(([key, label]) => {
+      catSelect.innerHTML += `<option value="${key}">${label}</option>`;
+    });
+    if ([...catMap.keys()].includes(currentCat)) catSelect.value = currentCat;
+
+    const platSelect = document.getElementById("platformFilter");
+    const currentPlat = platSelect.value;
+    platSelect.innerHTML = `<option value="ALL">All Sources / Platforms</option>`;
+    Array.from(platMap.entries()).sort((a, b) => a[1].localeCompare(b[1])).forEach(([key, label]) => {
+      platSelect.innerHTML += `<option value="${key}">${label}</option>`;
+    });
+    if ([...platMap.keys()].includes(currentPlat)) platSelect.value = currentPlat;
+  }
+
+  function onCategoryChange() {
+    selectedTags.clear();
+    buildFilterButtons();
+    updateFilterButtonBadge();
+    renderVideos();
+  }
+
+  function onFilterChange() {
+    updateFilterButtonBadge();
+    renderVideos();
+  }
+
+  function buildFilterButtons() {
+    const selectedCat = document.getElementById("categoryFilter").value;
+    const tagMap = new Map();
+
+    allItems.forEach(item => {
+      if (selectedCat !== "ALL" && norm(item.category) !== selectedCat) return;
+      if (item.tags) {
+        item.tags.toString().split(",").forEach(t => {
+          const key = norm(t);
+          if (key && !tagMap.has(key)) tagMap.set(key, labelCase(t));
+        });
+      }
+    });
+
+    const filterBar = document.getElementById("filterBar");
+    filterBar.innerHTML = "";
+
+    Array.from(tagMap.entries()).sort((a, b) => a[1].localeCompare(b[1])).forEach(([key, label]) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tag-btn" + (selectedTags.has(key) ? " active" : "");
+      btn.innerText = label;
+      btn.onclick = () => {
+        selectedTags.has(key) ? selectedTags.delete(key) : selectedTags.add(key);
+        buildFilterButtons();
+        updateFilterButtonBadge();
+        renderVideos();
+      };
+      filterBar.appendChild(btn);
+    });
+  }
+
+  async function copyLink(url, btnEl) {
+    let copied = false;
+
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      } catch (err) {
+        copied = false;
+      }
+    }
+
+    if (!copied) {
+      try {
+        const tempInput = document.createElement("textarea");
+        tempInput.value = url;
+        tempInput.setAttribute("readonly", "");
+        tempInput.style.position = "fixed";
+        tempInput.style.top = "-9999px";
+        tempInput.style.left = "-9999px";
+        document.body.appendChild(tempInput);
+
+        tempInput.focus();
+        tempInput.select();
+        tempInput.setSelectionRange(0, tempInput.value.length);
+
+        copied = document.execCommand("copy");
+        document.body.removeChild(tempInput);
+      } catch (err) {
+        copied = false;
+      }
+    }
+
+    if (copied) {
+      const orig = btnEl.innerText;
+      btnEl.innerText = "Copied!";
+      setTimeout(() => { btnEl.innerText = orig; }, 1400);
+    } else {
+      prompt("Long-press and copy the link below:", url);
+    }
+  }
+
+  function renderVideos() {
+    const search = norm(document.getElementById("searchInput").value);
+    const selectedCat = document.getElementById("categoryFilter").value;
+    const selectedPlat = document.getElementById("platformFilter").value;
+    const grid = document.getElementById("videoGrid");
+    grid.innerHTML = "";
+
+    const filtered = allItems.filter(item => {
+      const itemTagsNorm = item.tags ? item.tags.toString().split(",").map(norm).filter(Boolean) : [];
+      const matchesCat = selectedCat === "ALL" || norm(item.category) === selectedCat;
+      const matchesPlat = selectedPlat === "ALL" || norm(item.platform) === selectedPlat;
+
+      const searchableBlob = `${norm(item.title)} ${norm(item.category)} ${norm(item.platform)} ${norm(item.notes)} ${itemTagsNorm.join(" ")}`;
+      const matchesSearch = !search || searchableBlob.includes(search);
+      const matchesTags = Array.from(selectedTags).every(sel => itemTagsNorm.includes(sel));
+
+      return matchesCat && matchesPlat && matchesSearch && matchesTags;
+    });
+
+    document.getElementById("statusMsg").innerText = `Showing ${filtered.length} of ${allItems.length} saved links`;
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `<p style="color:#94a3b8;">No saved links match those filters.</p>`;
+      return;
+    }
+
+    filtered.forEach(item => {
+      const displayTags = Array.from(new Set(
+        (item.tags ? item.tags.toString().split(",").map(norm).filter(Boolean) : [])
+      )).map(labelCase);
+
+      const showPreview = item.showpreview !== false && item.showpreview !== "false";
+      const ytId = showPreview ? getYouTubeId(item.url) : null;
+      const faviconUrl = showPreview && !ytId ? getFaviconUrl(item.url) : null;
+
+      const thumbHtml = ytId
+        ? `<div class="thumb-wrap"><img src="https://img.youtube.com/vi/${ytId}/mqdefault.jpg" alt="Thumbnail" loading="lazy" /></div>`
+        : "";
+
+      const faviconHtml = faviconUrl
+        ? `<img src="${faviconUrl}" class="favicon" alt="" onerror="this.style.display='none'" />`
+        : "";
+
+      const notesHtml = item.notes && item.notes.toString().trim()
+        ? `<div class="notes-box">${item.notes}</div>`
+        : "";
+
+      const card = document.createElement("div");
+      card.className = "card";
+      card.id = `card-${item.id}`;
+      card.innerHTML = `
+        ${thumbHtml}
+        <div class="card-body">
+          <div>
+            <div class="meta-row">
+              <div class="source-wrap">
+                ${faviconHtml}
+                <span class="platform">${item.platform || "Link"}</span>
+              </div>
+              <span class="category-badge">${labelCase(item.category) || "General"}</span>
+            </div>
+            <div class="title">${item.title}</div>
+            ${notesHtml}
+            <div class="tags">${displayTags.map(t => `<span class="tag-pill">#${t}</span>`).join("")}</div>
+          </div>
+          <div class="card-actions">
+            <a href="${item.url}" target="_blank" class="watch-btn">Open</a>
+            <button type="button" class="copy-btn" onclick="copyLink('${item.url.replace(/'/g, "\\'")}', this)">Copy</button>
+            <button type="button" class="edit" onclick='editVideo(${JSON.stringify(item).replace(/'/g, "&#39;")})'>Edit</button>
+            <button type="button" class="danger" onclick="deleteVideo('${item.id}')">Del</button>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  function toggleForm(reset = true) {
+    const form = document.getElementById("videoForm");
+    form.classList.toggle("open");
+    if (form.classList.contains("open")) {
+      buildFormTagChips();
+    }
+    if (reset) {
+      document.getElementById("formTitle").innerText = "Add New Link";
+      document.getElementById("editId").value = "";
+      document.getElementById("titleInput").value = "";
+      document.getElementById("categoryInput").value = "";
+      document.getElementById("platformInput").value = "";
+      document.getElementById("urlInput").value = "";
+      document.getElementById("tagsInput").value = "";
+      document.getElementById("notesInput").value = "";
+      document.getElementById("toggleNotesCheck").checked = false;
+      document.getElementById("showPreviewCheck").checked = true;
+      toggleNotesField();
+      document.getElementById("dupWarning").classList.remove("show");
+    }
+  }
+
+  function editVideo(item) {
+    toggleForm(false);
+    document.getElementById("formTitle").innerText = "Edit Link";
+    document.getElementById("editId").value = item.id;
+    document.getElementById("titleInput").value = item.title || "";
+    document.getElementById("categoryInput").value = item.category || "";
+    document.getElementById("platformInput").value = item.platform || "";
+    document.getElementById("urlInput").value = item.url || "";
+    document.getElementById("tagsInput").value = item.tags || "";
+    document.getElementById("notesInput").value = item.notes || "";
+
+    const hasNotes = !!(item.notes && item.notes.toString().trim());
+    document.getElementById("toggleNotesCheck").checked = hasNotes;
+    toggleNotesField();
+
+    document.getElementById("showPreviewCheck").checked = item.showpreview !== false && item.showpreview !== "false";
+    onUrlInput();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function saveVideo() {
+    const id = document.getElementById("editId").value;
+    const rawTags = document.getElementById("tagsInput").value.split(",");
+    const cleanTags = Array.from(new Set(rawTags.map(norm).filter(Boolean)))
+      .map(labelCase)
+      .join(", ");
+
+    const useNotes = document.getElementById("toggleNotesCheck").checked;
+    const payload = {
+      action: id ? "update" : "add",
+      id: id,
+      title: document.getElementById("titleInput").value.trim(),
+      category: labelCase(document.getElementById("categoryInput").value) || "General",
+      platform: document.getElementById("platformInput").value.trim() || "Website",
+      url: document.getElementById("urlInput").value.trim(),
+      tags: cleanTags,
+      notes: useNotes ? document.getElementById("notesInput").value.trim() : "",
+      showpreview: document.getElementById("showPreviewCheck").checked
+    };
+    if (!payload.title || !payload.url) return alert("Title and URL are required.");
+
+    document.getElementById("saveBtn").innerText = "Saving...";
+    await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+    document.getElementById("saveBtn").innerText = "Save Link";
+    toggleForm();
+    fetchVideos();
+  }
+
+  async function deleteVideo(id) {
+    if (!confirm("Delete this link?")) return;
+    await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "delete", id }) });
+    fetchVideos();
+  }
+
+  fetchVideos();
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js");
+  }
+</script>
+</body>
+</html>
